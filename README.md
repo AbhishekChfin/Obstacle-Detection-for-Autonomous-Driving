@@ -1,20 +1,16 @@
-# Obstacle Detection for Autonomous Driving Using Semantic, Instance, and Transformer Models on the Waymo Open Dataset
-
-Implementation of the Stanford CS231N project:
-**"Obstacle Detection for Autonomous Driving Using Semantic, Instance, and Transformer Models on the Waymo Open Dataset"** 
+# Obstacle Detection for Autonomous Driving Using Instance and Transformer Models on the Waymo Open Dataset
 
 ---
 
 ## 1. Project Overview & Paradigms
 
-This package implements and compares the three major paradigms for camera-only obstacle detection:
+This project compares three models for front camera-only obstacle detection:
 
 | Model | Paradigm | Output | Key Characteristics |
 |---|---|---|---|
 | **Mask R-CNN** | Two-Stage CNN (Instance Segmentation) | Bounding boxes + $28\times 28$ instance masks | Strongest overall accuracy (AP 0.382), excels at large obstacles |
 | **DETR** | Transformer Set Prediction | Direct bounding box set ($N=100$ queries) | Anchor-free, Hungarian bipartite matching loss |
 | **Deformable DETR** | Multi-Scale Transformer Detection | Direct bounding box set ($N=300$ queries) | Multi-scale attention, fast convergence, superior on small obstacles ($AP_S = 0.208$) |
-| **DeepLabv3+** | Fully Convolutional Semantic Segmentation | Per-pixel class map ($H \times W$) | Atrous Spatial Pyramid Pooling (ASPP), highest robustness under severe weather |
 
 ---
 
@@ -23,29 +19,27 @@ This package implements and compares the three major paradigms for camera-only o
 ```
 multi_model_detection/
 ├── configs/
-│   ├── config.yaml               # Hyperparameters for all 4 models and test conditions
+│   ├── config.yaml               # Hyperparameters for all 3 models and test conditions
 │   └── constants.py              # Waymo class mappings, palette, and condition lists
 ├── data/
-│   ├── dataset.py                # Multi-task PyTorch Dataset (Detection, Instance, Semantic)
+│   ├── dataset.py                # Multi-task PyTorch Dataset (Detection & Instance Masks)
 │   ├── split.py                  # Driving segment-based train/val splitter
-│   └── perturbations.py          # 9 simulated adverse weather & imaging generators
+│   └── perturbations.py          # Simulated adverse weather & imaging generators
 ├── models/
 │   ├── mask_rcnn.py              # Mask R-CNN (ResNet-50 + FPN)
 │   ├── detr.py                   # DETR with Hungarian loss & positional encodings
 │   ├── deformable_detr.py        # Deformable DETR with multi-scale attention & N=300
-│   ├── deeplabv3plus.py          # DeepLabv3+ with ASPP & pseudo-mask supervision
 │   └── matcher.py                # Hungarian bipartite matcher (L1 + GIoU + Classification)
 ├── utils/
 │   ├── helpers.py                # Device detection (MPS/CUDA/CPU), logging, checkpoints
-│   ├── metrics.py                # AP (0.50:0.95), AP@50, APS, per-class AP, mIoU, drop %
-│   └── visualization.py          # Rendering boxes, instance overlays, and semantic maps
+│   ├── metrics.py                # AP (0.50:0.95), AP@50, APS, per-class AP, drop %
+│   └── visualization.py          # Rendering boxes and instance overlays
 ├── scripts/
-│   ├── explore_data.py           # Multi-task dataset sanity check & weather previews
+│   ├── explore_data.py           # Dataset sanity check & weather previews
 │   ├── train_mask_rcnn.py        # Training script for Mask R-CNN
 │   ├── train_detr.py             # Training script for DETR / Deformable DETR
-│   ├── train_deeplab.py          # Training script for DeepLabv3+
 │   ├── evaluate.py               # Clean validation benchmark 
-│   └── evaluate_robustness.py    # 9 adverse conditions benchmark
+│   └── evaluate_robustness.py    # Adverse conditions benchmark
 ├── config_loader.py              # Dot/dict accessible YAML loader
 ├── requirements.txt              # Package dependencies
 └── README.md                     # Documentation and usage guide
@@ -79,7 +73,7 @@ source .venv/bin/activate
 ```bash
 python -m multi_model_detection.scripts.explore_data
 ```
-*Verifies multi-task targets, instance masks, pseudo-masks, and exports sample images for all 9 simulated weather conditions into `multi_model_detection/visualizations/`.*
+*Verifies detection targets, instance masks, and exports sample images for simulated weather conditions into `multi_model_detection/visualizations/`.*
 
 ---
 
@@ -100,11 +94,6 @@ python -m multi_model_detection.scripts.train_detr --model detr
 python -m multi_model_detection.scripts.train_detr --model deformable_detr
 ```
 
-#### Option D: Train DeepLabv3+ (Semantic Segmentation)
-```bash
-python -m multi_model_detection.scripts.train_deeplab
-```
-
 ---
 
 ### Step 3: Clean Validation Benchmark (Table 1)
@@ -114,7 +103,6 @@ Evaluates performance on clean Waymo validation data and outputs:
 - $AP@50$
 - $AP_S$ (Small obstacles $< 32^2\text{ px}$)
 - $AP$ on Pedestrians, Vehicles, Cyclists
-- $mIoU$ (for DeepLabv3+)
 
 ```bash
 # Evaluate Mask R-CNN:
@@ -128,17 +116,11 @@ python -m multi_model_detection.scripts.evaluate \
     --model deformable_detr \
     --checkpoint multi_model_detection/checkpoints/deformable_detr_epoch_080.pth \
     --visualize --num_vis 10
-
-# Evaluate DeepLabv3+:
-python -m multi_model_detection.scripts.evaluate \
-    --model deeplab \
-    --checkpoint multi_model_detection/checkpoints/deeplabv3plus_best.pth \
-    --visualize --num_vis 10
 ```
 
 ---
 
-### Step 4: Robustness Benchmark across 9 Adverse Conditions (Tables 2 & 3)
+### Step 4: Robustness Benchmark across Adverse Conditions (Table 2)
 
 Evaluates degradation under simulated adverse weather:
 1. `Clean` (baseline)
@@ -157,8 +139,4 @@ Evaluates degradation under simulated adverse weather:
 python -m multi_model_detection.scripts.evaluate_robustness \
     --model mask_rcnn \
     --checkpoint multi_model_detection/checkpoints/mask_rcnn_best.pth
-
-python -m multi_model_detection.scripts.evaluate_robustness \
-    --model deeplab \
-    --checkpoint multi_model_detection/checkpoints/deeplabv3plus_best.pth
 ```

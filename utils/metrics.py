@@ -1,13 +1,12 @@
 """
-Evaluation metrics for detection and semantic segmentation.
+Evaluation metrics for object detection and instance segmentation.
 
 Implements:
 1. AP (0.50:0.95): COCO-style mAP over IoUs [0.50, 0.55, ..., 0.95]
 2. AP@50: PASCAL VOC-style Average Precision at IoU = 0.50
 3. APS: Average Precision on small obstacles (area < 32^2 = 1024 px^2)
 4. Per-class AP: vehicle, pedestrian, cyclist
-5. mIoU: Mean Intersection-over-Union for semantic segmentation (DeepLabv3+)
-6. Relative degradation drop (%): (clean - perturbed) / clean * 100
+5. Relative degradation drop (%): (clean - perturbed) / clean * 100
 """
 
 import torch
@@ -209,50 +208,6 @@ def _eval_single_iou(
     return {
         "mAP": float(np.mean(aps)) if aps else 0.0,
         "per_class_ap": per_class_ap,
-    }
-
-
-def compute_miou(
-    all_pred_masks: list[torch.Tensor],
-    all_target_masks: list[torch.Tensor],
-    num_classes: int = NUM_CLASSES,
-) -> dict:
-    """
-    Computes mean Intersection-over-Union (mIoU) for semantic segmentation (Section 4.1).
-    Classes: background (0), vehicle (1), pedestrian (2), cyclist (3).
-    """
-    intersection = np.zeros(num_classes, dtype=np.int64)
-    union = np.zeros(num_classes, dtype=np.int64)
-
-    for pred_m, target_m in zip(all_pred_masks, all_target_masks):
-        p = pred_m.cpu().numpy().flatten()
-        t = target_m.cpu().numpy().flatten()
-
-        for c in range(num_classes):
-            p_c = p == c
-            t_c = t == c
-            inter = np.logical_and(p_c, t_c).sum()
-            uni = np.logical_or(p_c, t_c).sum()
-            intersection[c] += inter
-            union[c] += uni
-
-    per_class_iou = {}
-    for c in range(num_classes):
-        c_name = CLASS_NAMES[c]
-        if union[c] == 0:
-            per_class_iou[c_name] = 1.0
-        else:
-            per_class_iou[c_name] = float(intersection[c] / union[c])
-
-    mIoU = float(np.mean(list(per_class_iou.values())))
-
-    return {
-        "mIoU": mIoU,
-        "per_class_iou": per_class_iou,
-        "IoU_vehicle": per_class_iou.get("vehicle", 0.0),
-        "IoU_pedestrian": per_class_iou.get("pedestrian", 0.0),
-        "IoU_cyclist": per_class_iou.get("cyclist", 0.0),
-        "IoU_background": per_class_iou.get("background", 0.0),
     }
 
 

@@ -1,6 +1,6 @@
 """
 Comprehensive sanity-check and data exploration script.
-Verifies multi-task targets, pseudo-masks, and the 9 adverse condition perturbations.
+Verifies detection/instance targets and the simulated adverse condition perturbations.
 
 Usage:
     python -m multi_model_detection.scripts.explore_data
@@ -25,7 +25,7 @@ from multi_model_detection.configs.constants import (
 from multi_model_detection.data.dataset import WaymoMultiParadigmDataset
 from multi_model_detection.data.split import create_train_val_split
 from multi_model_detection.data.perturbations import apply_perturbation
-from multi_model_detection.utils.visualization import plot_detection, plot_semantic_segmentation
+from multi_model_detection.utils.visualization import plot_detection
 
 
 def main():
@@ -72,19 +72,8 @@ def main():
     print(f"  Instance masks: {tuple(tgt_det['masks'].shape)}")
     print(f"  Labels: {tgt_det['labels'].tolist()}")
 
-    # 4. Semantic Pseudo-Mask Dataset Test (DeepLabv3+)
-    print(f"\n--- 4. Testing Semantic Segmentation Pseudo-Masks (DeepLabv3+) ---")
-    seg_ds = WaymoMultiParadigmDataset(
-        img_path, box_path, indices=val_idx[:5], resize=resize,
-        task="segmentation", augment=False, preloaded_boxes=shared_boxes,
-    )
-    img_seg, tgt_seg = seg_ds[0]
-    unique_pixel_classes = torch.unique(tgt_seg).tolist()
-    print(f"  Semantic Mask shape: {tuple(tgt_seg.shape)}")
-    print(f"  Classes present in pixel mask: {[CLASS_NAMES[c] for c in unique_pixel_classes]}")
-
-    # 5. Adverse Weather Perturbations Test
-    print(f"\n--- 5. Testing 9 Simulated Adverse Conditions (Section 3.5 & 4.6) ---")
+    # 4. Adverse Weather Perturbations Test
+    print(f"\n--- 4. Testing Simulated Adverse Conditions (Section 3.5 & 4.6) ---")
     vis_dir = os.path.join(PROJECT_ROOT, "multi_model_detection", "visualizations")
     os.makedirs(vis_dir, exist_ok=True)
 

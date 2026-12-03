@@ -1,5 +1,5 @@
 """
-Visualization utilities for multi-model obstacle detection and segmentation.
+Visualization utilities for multi-model obstacle detection and instance segmentation.
 Generates qualitative visualizations corresponding to Figures 1, 2, 3 in the paper.
 """
 
@@ -83,57 +83,6 @@ def plot_detection(
 
     ax.set_title(title)
     ax.axis("off")
-    plt.tight_layout()
-
-    if save_path:
-        os.makedirs(os.path.dirname(save_path), exist_ok=True)
-        plt.savefig(save_path, dpi=120, bbox_inches="tight")
-        plt.close()
-    else:
-        plt.show()
-
-
-def plot_semantic_segmentation(
-    image,
-    pred_mask,
-    target_mask=None,
-    title="",
-    figsize=(16, 7),
-    save_path=None,
-):
-    """
-    Side-by-side plot of RGB image and predicted semantic segmentation map.
-    """
-    img_np = _tensor_to_numpy(image)
-    pred_np = pred_mask.cpu().numpy() if hasattr(pred_mask, "cpu") else pred_mask
-
-    # Colorize segmentation map
-    h, w = pred_np.shape
-    colored_pred = np.zeros((h, w, 3), dtype=np.uint8)
-    for c_id, rgb in CLASS_COLORS_RGB.items():
-        colored_pred[pred_np == c_id] = rgb
-
-    num_plots = 3 if target_mask is not None else 2
-    fig, axes = plt.subplots(1, num_plots, figsize=figsize)
-
-    axes[0].imshow(img_np)
-    axes[0].set_title("Original RGB Front Camera")
-    axes[0].axis("off")
-
-    axes[1].imshow(colored_pred)
-    axes[1].set_title("DeepLabv3+ Predicted Semantic Map")
-    axes[1].axis("off")
-
-    if target_mask is not None:
-        target_np = target_mask.cpu().numpy() if hasattr(target_mask, "cpu") else target_mask
-        colored_tgt = np.zeros((h, w, 3), dtype=np.uint8)
-        for c_id, rgb in CLASS_COLORS_RGB.items():
-            colored_tgt[target_np == c_id] = rgb
-        axes[2].imshow(colored_tgt)
-        axes[2].set_title("Ground-Truth Pseudo-Mask")
-        axes[2].axis("off")
-
-    plt.suptitle(title)
     plt.tight_layout()
 
     if save_path:

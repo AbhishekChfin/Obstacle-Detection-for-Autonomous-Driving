@@ -108,13 +108,3 @@ def collate_detection(batch):
             images.append(img)
             targets.append(tgt)
     return images, targets
-
-
-def collate_segmentation(batch):
-    """Collate function for semantic segmentation (DeepLabv3+)."""
-    images = []
-    masks = []
-    for img, mask in batch:
-        images.append(img)
-        masks.append(mask)
-    return torch.stack(images, dim=0), torch.stack(masks, dim=0)

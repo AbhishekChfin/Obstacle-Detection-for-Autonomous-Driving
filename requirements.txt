@@ -1,5 +1,5 @@
 # Requirements for Multi-Model Obstacle Detection on Waymo Open Dataset
-# (Mask R-CNN, DETR, Deformable DETR, DeepLabv3+)
+# (Mask R-CNN, DETR, Deformable DETR)
 
 torch>=2.0.0
 torchvision>=0.15.0

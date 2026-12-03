@@ -1,7 +1,7 @@
 # ============================================================================
 # Multi-Model Obstacle Detection Configuration (Waymo Open Dataset)
 # ============================================================================
-# Encompasses all 4 models: Mask R-CNN, DETR, Deformable DETR, DeepLabv3+
+# Encompasses all 3 detection models: Mask R-CNN, DETR, Deformable DETR
 # ============================================================================
 
 # --- Dataset Paths & Split ---
@@ -91,16 +91,6 @@ deformable_detr:
   lr_backbone: 0.00001
   weight_decay: 0.0001
   epochs: 80
-
-# --- Model 4: DeepLabv3+ (Semantic Segmentation) ---
-deeplab:
-  backbone: "resnet50"
-  aspp_rates: [6, 12, 18]
-  aspp_out_channels: 256
-  low_level_channels: 48
-  lr: 0.0001
-  weight_decay: 0.0001
-  epochs: 30
 
 # --- Shared Training Settings ---
 training:

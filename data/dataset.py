@@ -3,12 +3,10 @@ Multi-Paradigm PyTorch Dataset for Waymo Open Dataset.
 
 Supports:
 1. Object Detection & Instance Segmentation (Mask R-CNN, DETR, Deformable DETR):
-   Returns image tensors, bounding boxes, labels, and instance masks.
-2. Semantic Segmentation (DeepLabv3+):
-   Generates per-pixel pseudo-segmentation masks by filling bounding boxes with class IDs.
-3. Adverse Weather & Imaging Perturbations:
+   Returns image tensors, bounding boxes, labels, and optional instance masks.
+2. Adverse Weather & Imaging Perturbations:
    Applies simulated rain, fog, noise, blur, compression, or contrast shifts on-the-fly.
-4. Ultra-Fast & Memory-Efficient Loading:
+3. Ultra-Fast & Memory-Efficient Loading:
    Pre-indexes 15 MB box data into RAM; lazily reads images via row-groups in ~0.5 ms.
 """
 
@@ -45,8 +43,8 @@ from data.perturbations import apply_perturbation
 
 class WaymoMultiParadigmDataset(Dataset):
     """
-    High-performance PyTorch Dataset supporting detection, instance masks,
-    semantic pseudo-segmentation masks, and adverse weather perturbations.
+    High-performance PyTorch Dataset supporting object detection, instance masks,
+    and adverse weather perturbations.
     """
 
     def __init__(
@@ -55,8 +53,8 @@ class WaymoMultiParadigmDataset(Dataset):
         box_parquet_path: str,
         indices: list = None,
         resize: tuple = (768, 1280),  # (height, width) - per paper Section 3.5
-        task: str = "detection",       # "detection", "instance", or "segmentation"
-        perturbation: str = "clean",   # Any of the 9 simulated adverse conditions
+        task: str = "detection",       # "detection" or "instance"
+        perturbation: str = "clean",   # Any of the simulated adverse conditions
         augment: bool = False,
         aug_config: dict = None,
         preloaded_boxes: dict = None,
@@ -191,18 +189,7 @@ class WaymoMultiParadigmDataset(Dataset):
         # Convert image to tensor [3, H, W] in [0, 1]
         img_tensor = T.functional.to_tensor(pil_img)
 
-        # 7. Format target according to task
-        if self.task == "segmentation":
-            # Semantic pseudo-mask for DeepLabv3+ (Section 3.4)
-            # Background is 0; each box region is stamped with its class ID
-            mask_arr = np.zeros((self.resize_h, self.resize_w), dtype=np.int64)
-            for box, label in zip(boxes, labels):
-                x1, y1, x2, y2 = [int(round(coord)) for coord in box]
-                mask_arr[y1:y2, x1:x2] = label
-            mask_tensor = torch.from_numpy(mask_arr)
-            return img_tensor, mask_tensor
-
-        # Object Detection / Instance Segmentation targets
+        # 7. Object Detection / Instance Segmentation targets
         if len(boxes) == 0:
             target = {
                 "boxes": torch.zeros((0, 4), dtype=torch.float32),
