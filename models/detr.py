@@ -130,16 +130,24 @@ class DETR(nn.Module):
         # 3. Positional encoding
         self.pos_encoder = PositionEmbeddingSine(num_pos_feats=hidden_dim // 2, normalize=True)
 
-        # 4. Standard Transformer Encoder-Decoder
-        self.transformer = nn.Transformer(
+        # 4. Explicit Transformer Encoder & Decoder Blocks
+        encoder_layer = nn.TransformerEncoderLayer(
             d_model=hidden_dim,
             nhead=nheads,
-            num_encoder_layers=num_encoder_layers,
-            num_decoder_layers=num_decoder_layers,
             dim_feedforward=dim_feedforward,
             dropout=dropout,
-            batch_first=False,
+            batch_first=True,
         )
+        self.encoder = nn.TransformerEncoder(encoder_layer, num_layers=num_encoder_layers)
+
+        decoder_layer = nn.TransformerDecoderLayer(
+            d_model=hidden_dim,
+            nhead=nheads,
+            dim_feedforward=dim_feedforward,
+            dropout=dropout,
+            batch_first=True,
+        )
+        self.decoder = nn.TransformerDecoder(decoder_layer, num_layers=num_decoder_layers)
 
         # 5. Learned Object Queries (N x hidden_dim)
         self.query_embed = nn.Embedding(num_queries, hidden_dim)
@@ -163,24 +171,20 @@ class DETR(nn.Module):
 
         pos = self.pos_encoder(proj_features)  # [B, 256, H/32, W/32]
 
-        # Flatten spatial dimensions: [B, C, H, W] -> [H*W, B, C]
+        # Flatten spatial dimensions: [B, C, H, W] -> [B, H*W, C]
         bs, c, h, w = proj_features.shape
-        src = proj_features.flatten(2).permute(2, 0, 1)
-        pos_embed = pos.flatten(2).permute(2, 0, 1)
+        src = proj_features.flatten(2).permute(0, 2, 1)
+        pos_embed = pos.flatten(2).permute(0, 2, 1)
 
-        # Query embeddings: [num_queries, B, C]
-        query_embed = self.query_embed.weight.unsqueeze(1).repeat(1, bs, 1)
+        # Encoder: self-attention over encoded image feature tokens
+        memory = self.encoder(src + pos_embed)  # [B, H*W, C]
+
+        # Query embeddings: [B, num_queries, C]
+        query_embed = self.query_embed.weight.unsqueeze(0).repeat(bs, 1, 1)
         tgt = torch.zeros_like(query_embed)
 
-        # Transformer forward pass
-        hs = self.transformer(
-            src + pos_embed,
-            tgt,
-            query_pos=query_embed,
-        )  # [num_queries, B, C]
-
-        # Permute back to [B, num_queries, C]
-        hs = hs.permute(1, 0, 2)
+        # Decoder: self-attention across queries + cross-attention over encoder memory
+        hs = self.decoder(tgt + query_embed, memory)  # [B, num_queries, C]
 
         # Prediction heads
         outputs_class = self.class_embed(hs)
