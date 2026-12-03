@@ -11,9 +11,9 @@ This package implements and compares the three major paradigms for camera-only o
 
 | Model | Paradigm | Output | Key Characteristics |
 |---|---|---|---|
-| **Mask R-CNN** | Two-Stage CNN (Instance Segmentation) | Bounding boxes + $28\times 28$ instance masks | Strongest overall accuracy (AP 0.423), excels at large obstacles |
+| **Mask R-CNN** | Two-Stage CNN (Instance Segmentation) | Bounding boxes + $28\times 28$ instance masks | Strongest overall accuracy (AP 0.382), excels at large obstacles |
 | **DETR** | Transformer Set Prediction | Direct bounding box set ($N=100$ queries) | Anchor-free, Hungarian bipartite matching loss |
-| **Deformable DETR** | Multi-Scale Transformer Detection | Direct bounding box set ($N=300$ queries) | Multi-scale attention, fast convergence, superior on small obstacles ($AP_S = 0.246$) |
+| **Deformable DETR** | Multi-Scale Transformer Detection | Direct bounding box set ($N=300$ queries) | Multi-scale attention, fast convergence, superior on small obstacles ($AP_S = 0.208$) |
 | **DeepLabv3+** | Fully Convolutional Semantic Segmentation | Per-pixel class map ($H \times W$) | Atrous Spatial Pyramid Pooling (ASPP), highest robustness under severe weather |
 
 ---
@@ -44,8 +44,8 @@ multi_model_detection/
 │   ├── train_mask_rcnn.py        # Training script for Mask R-CNN
 │   ├── train_detr.py             # Training script for DETR / Deformable DETR
 │   ├── train_deeplab.py          # Training script for DeepLabv3+
-│   ├── evaluate.py               # Clean validation benchmark (Table 1 in paper)
-│   └── evaluate_robustness.py    # 9 adverse conditions benchmark (Tables 2 & 3 in paper)
+│   ├── evaluate.py               # Clean validation benchmark 
+│   └── evaluate_robustness.py    # 9 adverse conditions benchmark
 ├── config_loader.py              # Dot/dict accessible YAML loader
 ├── requirements.txt              # Package dependencies
 └── README.md                     # Documentation and usage guide
@@ -64,7 +64,7 @@ multi_model_detection/
 4. **Gradient Accumulation**:
    - Default `batch_size: 2` with `gradient_accumulation_steps: 4` yields an effective batch size of 8 while staying comfortably within Mac RAM limits.
 5. **Configurable Resolution**:
-   - Default resolution is $1280 \times 768$ (from paper Section 3.5), with options in `config.yaml` to reduce to $960 \times 640$ if lower memory is required.
+   - Default resolution is $1280 \times 768$, with options in `config.yaml` to reduce to $960 \times 640$ if lower memory is required.
 
 ---
 
@@ -162,4 +162,3 @@ python -m multi_model_detection.scripts.evaluate_robustness \
     --model deeplab \
     --checkpoint multi_model_detection/checkpoints/deeplabv3plus_best.pth
 ```
-Outputs formatted comparison tables matching Table 2 (Detection AP drop %) and Table 3 (Semantic mIoU drop %) from Section 4.6 of the paper.
