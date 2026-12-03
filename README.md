@@ -1,7 +1,7 @@
 # Obstacle Detection for Autonomous Driving Using Semantic, Instance, and Transformer Models on the Waymo Open Dataset
 
 Implementation of the Stanford CS231N project:
-**"Obstacle Detection for Autonomous Driving Using Semantic, Instance, and Transformer Models on the Waymo Open Dataset"** (Carlos Aranguren).
+**"Obstacle Detection for Autonomous Driving Using Semantic, Instance, and Transformer Models on the Waymo Open Dataset"** 
 
 ---
 
